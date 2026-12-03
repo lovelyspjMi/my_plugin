@@ -142,7 +142,7 @@ class MyPlugin(Star):
                 At(qq=event.get_sender_id()),
                 Plain(f"让别人猜无可猜！\n\n一共猜了{st['rep_']}次！"),
             ])
-            await self.mute(event, int(event.get_sender_id()), self.config["numbumb"]['mutetime'])
+            await self.mute(event, event.get_sender_id(), self.config["numbumb"]['mutetime'])
             self._game_value.pop(thischat_numbumb, None)
         return
 # ---------------------------------------- end numbumb ---------------------------------------------
@@ -220,7 +220,7 @@ class MyPlugin(Star):
         thischat_duel = event.unified_msg_origin
         st = self._game_value.get(thischat_duel)
         if not st or st.get("game") != "射击决斗":
-            return                            # 没有进行中的决斗, 放行
+            return # 没有进行中的决斗, 放行
         user_id = event.get_sender_id()
         rd = st["ready"]
         turn = st["turn"]
@@ -239,74 +239,46 @@ class MyPlugin(Star):
             fst = st["first"]
             sec = p2 if fst == p1 else p1
             if rd == 1:
-                if turn == shot - 1 and bullet == shot and user_id == fst:
+                # 先确认轮到谁
+                expected = fst if turn % 2 == 1 else sec
+                if user_id != expected:
+                    yield event.plain_result("还没轮到你开枪！")
+                    return
+                if turn == shot - 1 and bullet == shot:
+                    winner = p1 if user_id == p1 else p2
+                    loser = p1 if user_id == p2 else p2
                     yield event.chain_result([
-                        At(qq=fst),
-                        Plain("扣下扳机，是空包弹\n由于只剩最后一颗子弹，"),
-                        At(qq=sec),
+                        At(qq=winner),
+                        Plain("扣下扳机，是空包弹。由于只剩最后一颗子弹\n"),
+                        At(qq=loser),
                         Plain("被击中！\n恭喜"),
-                        At(qq=fst),
+                        At(qq=winner),
                         Plain("赢下了这场决斗！"),
                     ])
-                    await self.mute(event, sec, mutetime)
+                    await self.mute(event, loser, mutetime)
                     self._game_value.pop(thischat_duel, None)
                     return
-                elif turn == shot - 1 and bullet == shot and user_id == sec:
-                    yield event.chain_result([
-                        At(qq=sec),
-                        Plain("扣下扳机，是空包弹\n由于只剩最后一颗子弹，"),
-                        At(qq=fst),
-                        Plain("被击中！\n恭喜"),
-                        At(qq=sec),
-                        Plain("赢下了这场决斗！"),
-                    ])
-                    await self.mute(event, fst, mutetime)
-                    self._game_value.pop(thischat_duel, None)
-                    return
-
 
                 if turn == bullet:
-                    if turn % 2 == 1 and user_id == fst:
-                        yield event.chain_result([
-                            At(qq=fst),
-                            Plain("扣下扳机，“砰！”\n恭喜"),
-                            At(qq=sec),
-                            Plain("赢下了这场决斗！")
+                    winner = sec if turn % 2 == 1 else fst
+                    loser = fst if turn % 2 == 1 else sec
+                    yield event.chain_result([
+                        At(qq=loser),
+                        Plain("扣下扳机，“砰！”\n恭喜"),
+                        At(qq=winner),
+                        Plain("赢下了这场决斗！")
                         ])
-                        await self.mute(event, fst, mutetime)
-                        self._game_value.pop(thischat_duel, None)
-                        return
-                    
-                    elif turn % 2 == 0 and user_id == sec:
-                        yield event.chain_result([
-                            At(qq=sec),
-                            Plain("扣下扳机，“砰！”\n恭喜"),
-                            At(qq=fst),
-                            Plain("赢下了这场决斗！")
-                        ])
-                        await self.mute(event, sec, mutetime)
-                        self._game_value.pop(thischat_duel, None)
-                        return
-                    
-                    else:
-                        return
+                    await self.mute(event, loser, mutetime)
+                    self._game_value.pop(thischat_duel, None)
+                    return
                 else:
-                    if turn % 2 == 1 and user_id == fst:
-                        yield event.chain_result([
-                            At(qq=fst),
-                            Plain("扣下扳机，是空包弹\n决斗继续！")
-                        ])
-                        st["turn"] += 1
-                    elif turn % 2 == 0 and user_id == sec:
-                        yield event.chain_result([
-                            At(qq=sec),
-                            Plain("扣下扳机，是空包弹\n决斗继续！")
-                        ])
-                        st["turn"] += 1
+                    yield event.chain_result([
+                        At(qq=expected),
+                        Plain("扣下扳机，是空包弹\n决斗继续！")
+                    ])
+                    st["turn"] += 1
         else:
             return
-
-
 
 
 
