@@ -46,11 +46,10 @@ class MyPlugin(Star):
                 except ValueError:
                     # 接收到非整数消息，静默忽略
                     return
-                rep_ += 1
 
                 if min_ < user_number < max_:
+                    rep_ += 1
                     if user_number > bumb:
-                        # 开区间语义：猜大了就以它为新上界（不含），下界不变
                         max_ = user_number
                         # 发送回复，不能使用 yield
                         await event.send(event.plain_result(f"猜大了！请发送 ({min_}, {max_}) 之间的整数！"))
