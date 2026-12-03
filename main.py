@@ -47,10 +47,12 @@ class MyPlugin(Star):
     async def helloworld(self, event: AstrMessageEvent):
         """这是一个 hello world 指令""" # 这是 handler 的描述，将会被解析方便用户了解插件内容。建议填写。
         user_name = event.get_sender_name()
+        user_id = event.get_sender_id() # 字符串，"123456789"
+        self_id = event.get_self_id() # 字符串，"123456789"
         message_str = event.message_str # 用户发的纯文本消息字符串
         message_chain = event.get_messages() # 用户所发的消息的消息链 # from astrbot.api.message_components import *
         logger.info(message_chain)
-        yield event.plain_result(f"Hello, {user_name}, 你发了 {message_str}! {message_chain}") # 发送一条纯文本消息
+        yield event.plain_result(f"Hello, {user_name}, 你发了 {message_str}!\n user_id: {user_id}\n message_chain: {message_chain}\n self_id: {self_id}") # 发送一条纯文本消息
 
 #------------------------------------------------禁言函数----------------------------------------------
     @filter.command("mute_")
@@ -64,6 +66,20 @@ class MyPlugin(Star):
                 )
         except Exception as error_info:
             logger.error(f"禁言失败: {error_info}")
+
+#---------------------------------------------获取被@者qq号----------------------------------------------
+
+    def get_at_id(self, event: AstrMessageEvent):
+        """返回被 @ 的 QQ 列表（去掉 @全体 和 @机器人自己）"""
+        me = event.get_self_id()
+        out = []
+        for i in event.get_messages():
+            if isinstance(i, At):
+                id = i.qq
+                if id in ("all", me):
+                    continue
+                out.append(id)
+        return out
             
 #---------------------------- 数字炸弹游戏: 接收到指令 #数字炸弹 后开启游戏 -----------------------------
 
@@ -83,16 +99,15 @@ class MyPlugin(Star):
             "expire": time.time() + cfg["timeout"]
         }
         
-        yield event.plain_result(f"数字炸弹游戏已开始!发送 ({cfg['min_']}, {cfg['max_']}) 之间的整数即可游玩")
+        yield event.plain_result(f"数字炸弹游戏已开始！发送 #({cfg['min_']}, {cfg['max_']}) 之间的整数即可游玩")
 
 
     @filter.command("guess", alias={str(i) for i in range(1, 1000)}, priority = 0)
     async def numberbumb_game(self, event: AstrMessageEvent):
         """数字炸弹游戏具体实现"""
         thischat_numbumb = event.unified_msg_origin
-        user_name = event.get_sender_name()
         st = self._game_value.get(thischat_numbumb)   # 取这个会话的数字炸弹的游戏状态, 没有就是 None
-        if not st:
+        if not st or st.get("game") != "数字炸弹":
             return                            # 没有进行中的数字炸弹游戏, 静默放行，不回复
 
         # message_chain = MessageChain().message(f"游戏超时！已停止游戏。答案为{st["bumb"]}！")
@@ -108,10 +123,10 @@ class MyPlugin(Star):
         if user_number > st["bumb"]:
             st["max_"] = user_number
             # 要用 yield 就必须 yield MessageEventResult，不能 yield event.send(...)
-            yield event.plain_result(f"猜大了！请发送 ({st['min_']}, {st['max_']}) 之间的整数！")
+            yield event.plain_result(f"猜大了！请发送 #({st['min_']}, {st['max_']}) 之间的整数！")
         elif user_number < st["bumb"]:
             st["min_"] = user_number
-            yield event.plain_result(f"猜小了！请发送 ({st['min_']}, {st['max_']}) 之间的整数！")
+            yield event.plain_result(f"猜小了！请发送 #({st['min_']}, {st['max_']}) 之间的整数！")
         else:
             yield event.plain_result(f"猜中了！一共猜了{st['rep_']}次！")
             self._game_value.pop(thischat_numbumb, None)   # 结束本局，清理该会话的状态
@@ -127,7 +142,76 @@ class MyPlugin(Star):
         return
 # ---------------------------------------- end numbumb ---------------------------------------------
 
-# -----------------------------俄罗斯轮盘游戏: 接收到指令 #决斗 后开始游戏----------------------------
+# ---------------------------- 射击决斗游戏: 接收到指令 #决斗 后开始游戏 -----------------------------
+
+    @filter.command("start_shot_duel", alias = {"决斗"}, priority = 10)
+    async def duel_init(self, event: AstrMessageEvent):
+        """射击决斗初始化"""
+        thischat_duel = event.unified_msg_origin # 记录duel在哪个会话中开启
+        cfg = self.config["shot_duel"]
+
+        targets = self.get_at_id(event)
+        if not targets:
+            yield event.plain_result("你需要 @ 一个对手才能发起决斗！")
+            return
+        
+        p1 = event.get_sender_id()
+        p2 = targets[0]
+        if(p2 == p1):
+            yield event.plain_result("和自己决斗吗？那你无论如何都是输喵")
+            return
+
+        self._game_value[thischat_duel] = {
+            "game": '射击决斗',
+            "expire": time.time() + cfg["readytime"],
+            "realshot": random.randint(1, cfg["shots"]),
+            "p1": p1,
+            "p2": p2,
+            "ready1": 0,
+            "ready2": 0
+        }
+        yield event.chain_result([
+            At(qq=event.get_sender_id()),
+            Plain("向"),
+            At(qq=self.get_at_id(event)[0]),
+            Plain(f" 发起决斗！\n请双方在 {cfg["readytime"]} 秒内发送 #装弹 加入决斗")
+        ])
+
+    @filter.command("ready_for_duel", alias = {"装弹"}, priority = 0)
+    async def ready_for_duel(self, event: AstrMessageEvent):
+        """射击决斗准备阶段"""
+        thischat_duel = event.unified_msg_origin
+        st = self._game_value.get(thischat_duel)   # 取这个会话的射击决斗的游戏状态, 没有就是 None
+        user_id = event.get_sender_id()
+        r1 = st["ready1"]
+        r2 = st["ready2"]
+        if user_id == st["p1"]:
+            if r1 == 1:
+                return
+            r1 += 1
+            yield event.chain_result([
+                At(qq = r1),
+                Plain("已准备，请"),
+                At(qq = r2),
+                Plain("发送 #装弹 准备决斗！")
+            ])
+        if user_id == st["p2"]:
+            if r2 == 1:
+                return
+            r2 += 1
+            yield event.chain_result([
+                At(qq = r2),
+                Plain("已准备，请"),
+                At(qq = r1),
+                Plain("发送 #装弹 准备决斗！")
+            ])
+        return
+
+    @filter.command("ready_for_duel", alias = {"开枪"}, priority = 0)
+    async def ready_for_duel(self, event: AstrMessageEvent):
+        return
+
+
 
 
     async def terminate(self):

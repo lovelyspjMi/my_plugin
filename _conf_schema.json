@@ -1,31 +1,71 @@
-
 {
-  "numbumb": {
-    "type": "object",
-    "description": "数值炸弹游戏设置",
-    "collapsed": true,
-    "items": {
-      "timeout": {
-        "type": "int",
-        "description": "超时时间（秒）",
-        "default": 90
-      },
-      "max_": {
-        "type": "int",
-        "description": "炸弹最大值（不含）",
-        "default": 1000
-      },
-      "min_": {
-        "type": "int",
-        "description": "炸弹最小值（不含）",
-        "default": 0
-      },
-      "mutetime": {
-        "type": "int",
-        "description": "惩罚禁言时长（秒）",
-        "hint": "当剩余可猜的数只剩下一个时触发",
-        "default": 600
-      }
+    "numbumb": {
+        "type": "object",
+        "description": "数值炸弹游戏设置",
+        "collapsed": false,
+        "items": {
+            "timeout": {
+                "type": "int",
+                "description": "超时时间（秒）",
+                "default": 90
+            },
+            "max_": {
+                "type": "int",
+                "description": "炸弹最大值（不含）",
+                "default": 1000
+            },
+            "min_": {
+                "type": "int",
+                "description": "炸弹最小值（不含）",
+                "default": 0
+            },
+            "mutetime": {
+                "type": "int",
+                "description": "惩罚禁言时长（秒）",
+                "hint": "当剩余可猜的数只剩下一个时触发",
+                "default": 600
+            }
+        }
+    },
+    "shot_duel": {
+        "type": "object",
+        "description": "决斗游戏设置",
+        "collapsed": true,
+        "items": {
+            "readytime": {
+                "type": "int",
+                "description": "准备等待时间",
+                "default": 90
+            },
+            "timeout": {
+                "type": "int",
+                "description": "超时时间（秒）",
+                "default": 120
+            },
+            "shots": {
+                "type": "int",
+                "description": "子弹数量",
+                "hint": "一颗实弹，其余都是空弹",
+                "default": 8
+            },
+            "mutetime": {
+                "type": "object",
+                "description": "惩罚禁言时长",
+                "hint": "当开枪者打出实弹时受到随机惩罚",
+                "collapsed": false,
+                "items": {
+                    "max_": {
+                        "type": "int",
+                        "description": "最大值（秒）",
+                        "default": 1800
+                    },
+                    "min_": {
+                        "type": "int",
+                        "description": "最小值（秒）",
+                        "default": 600
+                    }
+                }
+            }
+        }
     }
-  }
 }
