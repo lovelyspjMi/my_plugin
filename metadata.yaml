@@ -4,3 +4,5 @@ desc: AstrBot 插件示例。 # 插件简短描述
 version: v1.0.0 # 插件版本号。格式：v1.1.1 或者 v1.1
 author: Lori # 作者
 repo: https://github.com/lovelyspjMi/my_plugin # 插件的仓库地址
+support_platforms:
+  - aiocqhttp

@@ -1,0 +1,31 @@
+
+{
+  "numbumb": {
+    "type": "object",
+    "description": "数值炸弹游戏设置",
+    "collapsed": true,
+    "items": {
+      "timeout": {
+        "type": "int",
+        "description": "超时时间（秒）",
+        "default": 90
+      },
+      "max_": {
+        "type": "int",
+        "description": "炸弹最大值（不含）",
+        "default": 1000
+      },
+      "min_": {
+        "type": "int",
+        "description": "炸弹最小值（不含）",
+        "default": 0
+      },
+      "mutetime": {
+        "type": "int",
+        "description": "惩罚禁言时长（秒）",
+        "hint": "当剩余可猜的数只剩下一个时触发",
+        "default": 600
+      }
+    }
+  }
+}
