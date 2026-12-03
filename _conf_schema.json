@@ -46,7 +46,7 @@
                 "type": "int",
                 "description": "子弹数量",
                 "hint": "一颗实弹，其余都是空弹",
-                "default": 8
+                "default": 6
             },
             "mutetime": {
                 "type": "object",
